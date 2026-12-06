@@ -9,6 +9,11 @@ Tailwind CSS and Alpine.js.
 - `site/src/app.css` is the Tailwind entry point. The server compiles it to
   `site/assets/app.css` with the Tailwind CLI after every change, so that file
   is never committed or edited by hand.
+- `site/.ai/skills/` are the AI builder's skills for a static site: one
+  directory each with a `SKILL.md` (front matter `name` and `description`,
+  then the instructions). The builder loads one when a task needs it and
+  cannot change them; the server never serves a dotfile, and `src/app.css`
+  keeps them out of the stylesheet's sources.
 - `site/assets/alpine.min.js` is Alpine.js 3.17.5, vendored so the site loads
   no script from another host.
 - `VERSION` is the release's version.

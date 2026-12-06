@@ -7,6 +7,7 @@
 @import "tailwindcss" source("../");
 
 @source not "../assets";
+@source not "../.ai";
 
 @theme {
     --color-primary: #4f46e5;
