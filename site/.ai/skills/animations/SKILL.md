@@ -1,0 +1,164 @@
+---
+name: animations
+description: Use before adding or changing any motion -- hover effects, sections that appear as the page scrolls, numbers that count up, a moving row of logos, transitions between pages, menus and panels that slide or fade -- and when the user asks for a livelier or more animated site.
+---
+
+# Animations
+
+Motion should make a page feel finished, never slower. Every animation here runs in the browser's compositor or in CSS the browser schedules itself, respects visitors who ask for less motion, and leaves the page whole when it does not run.
+
+## The rules every animation follows
+
+- **Animate only `transform` and `opacity`.** They are drawn without laying the page out again. Never animate `width`, `height`, `top`, `left`, `margin`, `padding` or `font-size`, and avoid animating `box-shadow` and `filter` on anything large.
+- **Behind `motion-safe:`** -- every animation and transition class (`motion-safe:transition-transform`, `motion-safe:animate-marquee`), and every CSS animation inside `@media (prefers-reduced-motion: no-preference)`. A visitor who turned motion off sees the page at rest. Colour changes on hover may stay without it.
+- **Visible without it.** The resting state is the finished page: nothing starts at `opacity-0` waiting for a script or a scroll. A browser that cannot run the animation, a search engine and a visitor with scripts off all see every word.
+- **The first screen does not animate in.** The opening headline and picture are what the visitor waits for and what the page's speed is measured by; fading them in makes the site measurably slower. Animate what comes after them.
+- **Short.** Hover and press: 150-200 ms (`duration-150`, `duration-200`). Opening a menu or panel: 200-300 ms. Nothing that blocks reading lasts longer.
+- **Name what moves:** `transition-transform`, `transition-opacity`, `transition-colors`, never `transition-all`, which also animates every layout property that changes.
+- **CSS first, Motion only for what CSS cannot do.** CSS and the Alpine.js the pages already load do everything under Recipes. The site also carries Motion (assets/motion.min.js, 27 KB), for the few effects in "Complex animations" below -- never for a hover, a reveal, a marquee or a page transition. No other library: no GSAP, AOS, Animate.css, Lottie, anime.js or a scroll library. No `scroll` event listeners and no `will-change` -- the browser promotes what it animates.
+- **At most one thing moving on its own** per screen (a marquee), and it stops on hover.
+
+## The stylesheet part
+
+Scroll reveals and page transitions need a few lines in src/app.css. Add them once, after the theme (after the pattern library's theme and any `@theme` of your own), and only when the site does not have them yet:
+
+```css
+/* Motion: see the animations skill. */
+@keyframes reveal {
+    from {
+        opacity: 0;
+        transform: translateY(1.5rem);
+    }
+}
+
+@utility reveal {
+    @media (prefers-reduced-motion: no-preference) {
+        @supports (animation-timeline: view()) {
+            animation: reveal linear both;
+            animation-timeline: view();
+            animation-range: entry 0% cover 30%;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+        navigation: auto;
+    }
+}
+```
+
+## Recipes
+
+**Hover and press** -- on cards, buttons and links that lead somewhere:
+
+```html
+<a href="services.html" class="group block rounded-lg bg-surface p-6 shadow-sm motion-safe:transition-transform motion-safe:duration-200 motion-safe:hover:-translate-y-1">
+    <h3 class="text-heading">Repairs</h3>
+    <svg class="size-5 motion-safe:transition-transform motion-safe:group-hover:translate-x-1" aria-hidden="true">…</svg>
+</a>
+```
+
+A button may press in with `motion-safe:active:scale-95`. Keep the shadow as it is rather than animating it.
+
+**Sections that appear as the page scrolls** -- put `reveal` on the section's heading, a card or a picture below the first screen:
+
+```html
+<div class="grid gap-6 sm:grid-cols-3">
+    <article class="reveal …">…</article>
+    <article class="reveal …">…</article>
+    <article class="reveal …">…</article>
+</div>
+```
+
+It is tied to the scroll position by the browser, so it costs no script and never runs late. Browsers without scroll-driven animations show the content at rest, which is the finished page. Do not add delays to stagger items: items further down the page already appear later. Use it on a few things per page, not on every paragraph.
+
+**Numbers that count up** -- for a few figures in a stats section, only below the first screen. The real number is in the page, so it is what search engines and visitors without scripts see; the counting runs once, when the number comes into view, and not at all for a visitor who asked for less motion:
+
+```html
+<p class="text-4xl font-bold text-heading">
+    <span class="sr-only">1,200</span>
+    <span aria-hidden="true" class="inline-block min-w-[5ch] tabular-nums"
+        x-data="{ target: 1200, shown: 1200 }"
+        x-init="if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            new IntersectionObserver(([entry], observer) => {
+                if (! entry.isIntersecting) return;
+                observer.disconnect();
+                const start = performance.now();
+                const step = (now) => {
+                    const progress = Math.min((now - start) / 1200, 1);
+                    shown = Math.round(target * (1 - (1 - progress) ** 3));
+                    if (progress < 1) requestAnimationFrame(step);
+                };
+                shown = 0;
+                requestAnimationFrame(step);
+            }).observe($el)"
+        x-text="shown.toLocaleString('en')">1,200</span>
+</p>
+```
+
+`min-w-[…ch]` with `tabular-nums` keeps the line from jumping as the digits change: give it as many `ch` as the final number has characters. Use the page's language for `toLocaleString`.
+
+**A moving row of logos or words** -- use the pattern library's marquee item, which runs on `motion-safe:animate-marquee`. Keep its pause on hover and its two copies; do not build another.
+
+**Menus, dropdowns, panels** -- Alpine's `x-transition` animates opacity and scale, which is fine; keep the library item's own transition. `x-collapse` animates height, so use it only for small things such as an accordion answer.
+
+**Between pages** -- the `@view-transition` rule above makes the browser cross-fade from one page of the site to the next, with no script, where it is supported. To let one element glide between two pages (the logo, a product picture on its list and its own page), give it the same `[view-transition-name:product-3]` on both pages; each name is used once per page.
+
+## Complex animations with Motion
+
+Only when the user asks for something the recipes above cannot do: a sequence where several elements enter one after another as one choreographed piece, a scene that moves with the scroll position, a line or shape that draws itself, a spring that settles. Motion runs its animations through the browser's own animation engine, so `transform` and `opacity` stay off the main thread like CSS.
+
+Load it only on the pages that use it, after Alpine in that page's `<head>`, and write the page's own code at the end of its `<body>`:
+
+```html
+<script src="assets/motion.min.js" defer></script>
+```
+
+```html
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+
+        const { animate, animateSequence, stagger, inView, scroll } = Motion;
+
+        // A sequence that plays once as the section comes into view. Its
+        // elements are hidden by this same script, and only while they are
+        // still below the screen: without the script they simply show.
+        const process = document.querySelector('#process');
+        const steps = process.querySelectorAll('[data-step]');
+
+        if (process.getBoundingClientRect().top > innerHeight) {
+            animate(steps, { opacity: 0, transform: 'translateY(1rem)' }, { duration: 0 });
+
+            inView(process, () => {
+                animateSequence([
+                    [steps, { opacity: 1, transform: 'none' }, { duration: 0.4, delay: stagger(0.08) }],
+                    [process.querySelector('[data-line]'), { transform: ['scaleX(0)', 'scaleX(1)'] }, { duration: 0.6, at: '-0.2' }],
+                ]);
+            }, { amount: 0.3 });
+        }
+
+        // A picture that drifts a little as its section scrolls past.
+        const showcase = document.querySelector('#showcase');
+
+        scroll(animate(showcase.querySelector('img'), { transform: ['translateY(2rem)', 'translateY(-2rem)'] }), { target: showcase });
+    });
+</script>
+```
+
+- Motion exposes `animate`, `animateSequence`, `stagger`, `inView`, `scroll` and `spring` on `window.Motion`; nothing else of Motion is bundled.
+- The same rules hold: `transform` and `opacity` only, nothing on the first screen, the page whole when the script does not run, and nothing at all for reduced motion.
+- `inView` and `scroll` replace scroll listeners: never measure the page on scroll yourself.
+- Pick elements with `data-*` attributes or ids you add for it, not with the page's utility classes, which change when the design does.
+- One choreographed piece per page is plenty.
+
+## Never
+
+- No animation on the first screen's headline, lead or main picture.
+- No content hidden until a script or a scroll shows it.
+- No background video, animated GIF or autoplaying slider for decoration.
+- No parallax, scroll-jacking or smooth-scroll script. `scroll-smooth` on `<html>` (behind `motion-safe:`) is the most a site needs.
+- Nothing that flashes more than three times a second.
