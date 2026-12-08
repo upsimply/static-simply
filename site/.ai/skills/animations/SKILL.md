@@ -50,7 +50,7 @@ Scroll reveals and page transitions need a few lines in src/app.css. Add them on
 
 ## Blur, glass and loops
 
-What looks like one cheap `transform` turns into a full repaint every frame when it meets blur or an SVG. A page built this way stutters on every laptop, however small each piece looks.
+What looks like one cheap `transform` turns into work on every frame when it meets blur, a mask or an SVG. A page built this way stutters on every laptop, however small each piece looks.
 
 - **Never move or scale anything blurred.** A `blur-*` element that animates is blurred again every frame; a large one (a glow behind the page) costs more than the rest of the page together. A still blurred glow is fine. For a glow that moves, or a glow on a page that already has motion, draw it as a gradient instead: it looks the same and costs nothing.
 
@@ -58,9 +58,27 @@ What looks like one cheap `transform` turns into a full repaint every frame when
   <div class="absolute -top-40 -left-32 size-160 rounded-full bg-radial from-primary from-15% to-transparent to-70% opacity-40" aria-hidden="true"></div>
   ```
 
-- **Nothing moves behind glass.** A panel with `backdrop-blur-*` blurs what is behind it again every time that changes. Under the glass preset, or anywhere with frosted cards, the background behind the page stays still, and an element that sits over a moving effect gets a solid surface (`bg-surface/90`, no `backdrop-blur`) instead of glass. Scrolling past glass is fine; an animation behind it is not.
+- **Glass only where detail passes behind it.** A panel with `backdrop-blur-*` blurs what is behind it again on every frame that changes, and scrolling changes it on every frame: a page of frosted cards over a fixed background lags while it scrolls. Over the soft colour fields of the glass preset the blur shows nothing (a blurred smooth gradient is the same gradient), so cards there get the see-through surface without `backdrop-blur`. Keep the blur for a few small things over real detail, such as a header over text and pictures.
+- **Nothing moves behind glass.** An element that sits over a moving effect gets an opaque surface instead of glass. Under the glass preset `bg-surface` and `bg-background` are themselves see-through, so use `bg-heading-foreground/80` there.
+- **No CSS mask over moving things.** `mask-*` on an element whose children animate is applied again on every frame. Fade a still picture with a mask inside its SVG (a `<mask>` with a `radialGradient`, drawn once), and fade the moving parts with `opacity` in their own keyframes.
 - **Animate HTML elements, not shapes inside an SVG.** The browser cannot hand the animation of a `circle` or `path` to the graphics card, so the whole picture is drawn again every frame. Animate the `svg` element itself, or lay the moving part over it as an HTML element. A line that draws itself once (Motion, below) is fine; one that loops is not.
+- **A loop stops when it is off screen.** Wrap a looping effect so it pauses while its section is out of view:
+
+  ```html
+  <div aria-hidden="true" x-data="{ shown: true }" x-init="new IntersectionObserver(([entry]) => shown = entry.isIntersecting).observe($el)" :class="{ 'animations-paused': ! shown }">…</div>
+  ```
+
+  ```css
+  /* More specific than the animate-* utilities, whose animation shorthand resets the play state. */
+  @utility animations-paused {
+      & [class*="animate-"] {
+          animation-play-state: paused;
+      }
+  }
+  ```
+
 - **Infinite loops are for one effect**, see the rule above. Fold a second idea into the still design (a static ring instead of a pulse, a glow instead of a drift).
+- **No canvas for a few moving shapes.** CSS `transform` and `opacity` animations run on the graphics card; a canvas is redrawn by script on the main thread every frame, and it is no cheaper under a mask or glass. Canvas pays only for hundreds of moving things, which a site does not need.
 
 ## Recipes
 
@@ -174,6 +192,6 @@ Load it only on the pages that use it, after Alpine in that page's `<head>`, and
 - No animation on the first screen's headline, lead or main picture.
 - No content hidden until a script or a scroll shows it.
 - No background video, animated GIF or autoplaying slider for decoration.
-- No animated blurred glow, nothing moving behind a `backdrop-blur` panel, and no looping animation on shapes inside an SVG.
+- No animated blurred glow, nothing moving behind a `backdrop-blur` panel, no `backdrop-blur` on every card, no CSS mask over moving parts, and no looping animation on shapes inside an SVG.
 - No parallax, scroll-jacking or smooth-scroll script. `scroll-smooth` on `<html>` (behind `motion-safe:`) is the most a site needs.
 - Nothing that flashes more than three times a second.
