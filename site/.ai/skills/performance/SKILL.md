@@ -26,4 +26,4 @@ A static site should be fast by default: the server only hands out files. What m
 
 ## Video and maps
 
-- A video is never a background file of many megabytes. Embed the hosted video the user names, with `loading="lazy"` on its iframe; the same for a map.
+- A video is never a background file of many megabytes. Embed the hosted video the user names; the same for a map. Either loads only when the visitor asks for it: a placeholder with a button, as in the animations skill ("Maps and videos load when asked for").

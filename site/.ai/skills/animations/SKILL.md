@@ -78,6 +78,25 @@ What looks like one cheap `transform` turns into work on every frame when it mee
   ```
 
 - **Infinite loops are for one effect**, see the rule above. Fold a second idea into the still design (a static ring instead of a pulse, a glow instead of a drift).
+- **Decoration scrolls with the page.** No `fixed` full-screen layer of glows or patterns, and no `bg-fixed`: the browser composites a fixed layer the size of the screen again on every scroll frame. Put the decoration `absolute inset-0 -z-10` in the page's outer `relative` wrapper and spread it down the page (a glow at the top, one a third down, one two thirds down, one at the bottom).
+- **Maps and videos load when asked for.** An embedded map or video runs its own scripts and animations as the visitor scrolls past, `loading="lazy"` or not. Show a placeholder with a button that loads it, and keep a plain link to the map or video beside it for visitors without scripts:
+
+  ```html
+  <div class="relative aspect-4/3 overflow-hidden rounded-lg border border-border bg-surface" x-data="{ shown: false }">
+      <template x-if="shown">
+          <iframe class="absolute inset-0 size-full" src="https://www.openstreetmap.org/export/embed.html?…" title="Map: Budapest Congress Center"></iframe>
+      </template>
+      <div x-show="! shown" class="absolute inset-0 grid place-items-center p-6 text-center">
+          <div>
+              <p class="font-heading text-lg font-bold text-heading">Budapest Congress Center</p>
+              <p class="mt-1 text-sm text-muted">Jagelló út 1–3, 1123 Budapest</p>
+              <button type="button" @click="shown = true" class="mt-6 rounded-md border border-border px-4 py-2 text-sm font-semibold text-heading hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-strong">Show the map</button>
+              <p class="mt-3 text-xs text-muted">The map is loaded from OpenStreetMap.</p>
+          </div>
+      </div>
+  </div>
+  ```
+
 - **No canvas for a few moving shapes.** CSS `transform` and `opacity` animations run on the graphics card; a canvas is redrawn by script on the main thread every frame, and it is no cheaper under a mask or glass. Canvas pays only for hundreds of moving things, which a site does not need.
 
 ## Recipes
@@ -192,6 +211,6 @@ Load it only on the pages that use it, after Alpine in that page's `<head>`, and
 - No animation on the first screen's headline, lead or main picture.
 - No content hidden until a script or a scroll shows it.
 - No background video, animated GIF or autoplaying slider for decoration.
-- No animated blurred glow, nothing moving behind a `backdrop-blur` panel, no `backdrop-blur` on every card, no CSS mask over moving parts, and no looping animation on shapes inside an SVG.
+- No animated blurred glow, nothing moving behind a `backdrop-blur` panel, no `backdrop-blur` on every card, no CSS mask over moving parts, no looping animation on shapes inside an SVG, no fixed full-screen decoration, and no map or video that loads before it is asked for.
 - No parallax, scroll-jacking or smooth-scroll script. `scroll-smooth` on `<html>` (behind `motion-safe:`) is the most a site needs.
 - Nothing that flashes more than three times a second.
