@@ -79,6 +79,24 @@ What looks like one cheap `transform` turns into work on every frame when it mee
 
 - **Infinite loops are for one effect**, see the rule above. Fold a second idea into the still design (a static ring instead of a pulse, a glow instead of a drift).
 - **Gradients that move are blended in sRGB.** Tailwind blends gradients in `oklab` by default, and Firefox redraws an `oklab` gradient on every frame when it moves or sits in a rotated or animated container: a hero with five such lines ran at 2 fps in Firefox and 50 with `/srgb`, while Chrome was smooth either way. On anything that animates, and on everything inside a rotated or animated container, write the interpolation: `bg-linear-to-r/srgb`, `bg-radial/srgb`. Between a colour and transparent the two look the same.
+- **What turns is small.** Never rotate a large box to carry something round, such as a ring with a planet on it. Firefox draws a large rotating element again on every frame: a hero with six rotating orbit rings ran at 2 fps there while Chrome was smooth. Draw the ring still, and rotate a zero-size arm at its centre that holds the moving dot out at the radius:
+
+  ```html
+  <div class="absolute top-1/2 left-1/2 size-96 -translate-x-1/2 -translate-y-1/2 rounded-full border border-border"></div>
+  <div class="absolute top-1/2 left-1/2 size-0 -rotate-60 animate-orbit [--orbit-duration:38s]">
+      <span class="absolute -top-48 left-0 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-warning"></span>
+  </div>
+  ```
+
+  The arm's `-top-*` is half the ring's `size-*`, and a `rotate-*` on the arm sets where the dot starts.
+- **Patterns under motion are images.** A starfield, dot grid or texture drawn with many small CSS gradients is drawn again in Firefox on every frame something moves over it. Under anything that moves, draw each repeated dot as a small SVG tile instead (a data URI with the same size, position and fade). It looks the same and is drawn once. `will-change` on the pattern does not help.
+
+  ```css
+  @utility stars {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='260'%3E%3CradialGradient id='s'%3E%3Cstop offset='0' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23fff' stop-opacity='0'/%3E%3C/radialGradient%3E%3Cellipse cx='20' cy='30' rx='1.5' ry='1.5' fill='url(%23s)'/%3E%3C/svg%3E");
+      background-size: 240px 260px;
+  }
+  ```
 - **Decoration scrolls with the page.** No `fixed` full-screen layer of glows or patterns, and no `bg-fixed`: the browser composites a fixed layer the size of the screen again on every scroll frame. Put the decoration `absolute inset-0 -z-10` in the page's outer `relative` wrapper and spread it down the page (a glow at the top, one a third down, one two thirds down, one at the bottom).
 - **Maps and videos load when asked for.** An embedded map or video runs its own scripts and animations as the visitor scrolls past, `loading="lazy"` or not. Show a placeholder with a button that loads it, and keep a plain link to the map or video beside it for visitors without scripts:
 
@@ -212,6 +230,6 @@ Load it only on the pages that use it, after Alpine in that page's `<head>`, and
 - No animation on the first screen's headline, lead or main picture.
 - No content hidden until a script or a scroll shows it.
 - No background video, animated GIF or autoplaying slider for decoration.
-- No animated blurred glow, nothing moving behind a `backdrop-blur` panel, no `backdrop-blur` on every card, no CSS mask over moving parts, no looping animation on shapes inside an SVG, no fixed full-screen decoration, no `oklab` gradient on anything that moves, and no map or video that loads before it is asked for.
+- No animated blurred glow, nothing moving behind a `backdrop-blur` panel, no `backdrop-blur` on every card, no CSS mask over moving parts, no looping animation on shapes inside an SVG, no fixed full-screen decoration, no `oklab` gradient on anything that moves, no large box rotated to carry something round, no CSS gradient pattern under moving things, and no map or video that loads before it is asked for.
 - No parallax, scroll-jacking or smooth-scroll script. `scroll-smooth` on `<html>` (behind `motion-safe:`) is the most a site needs.
 - Nothing that flashes more than three times a second.
