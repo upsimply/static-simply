@@ -9,14 +9,14 @@ Motion should make a page feel finished, never slower. Every animation here runs
 
 ## The rules every animation follows
 
-- **Animate only `transform` and `opacity`.** They are drawn without laying the page out again. Never animate `width`, `height`, `top`, `left`, `margin`, `padding` or `font-size`, and avoid animating `box-shadow` and `filter` on anything large.
+- **Animate only `transform` and `opacity`.** They are drawn without laying the page out again. Never animate `width`, `height`, `top`, `left`, `margin`, `padding` or `font-size`, nor `box-shadow` or `filter` on anything large. See "Blur, glass and loops" for what makes even `transform` expensive.
 - **Behind `motion-safe:`** -- every animation and transition class (`motion-safe:transition-transform`, `motion-safe:animate-marquee`), and every CSS animation inside `@media (prefers-reduced-motion: no-preference)`. A visitor who turned motion off sees the page at rest. Colour changes on hover may stay without it.
 - **Visible without it.** The resting state is the finished page: nothing starts at `opacity-0` waiting for a script or a scroll. A browser that cannot run the animation, a search engine and a visitor with scripts off all see every word.
 - **The first screen does not animate in.** The opening headline and picture are what the visitor waits for and what the page's speed is measured by; fading them in makes the site measurably slower. Animate what comes after them.
 - **Short.** Hover and press: 150-200 ms (`duration-150`, `duration-200`). Opening a menu or panel: 200-300 ms. Nothing that blocks reading lasts longer.
 - **Name what moves:** `transition-transform`, `transition-opacity`, `transition-colors`, never `transition-all`, which also animates every layout property that changes.
 - **CSS first, Motion only for what CSS cannot do.** CSS and the Alpine.js the pages already load do everything under Recipes. The site also carries Motion (assets/motion.min.js, 27 KB), for the few effects in "Complex animations" below -- never for a hover, a reveal, a marquee or a page transition. No other library: no GSAP, AOS, Animate.css, Lottie, anime.js or a scroll library. No `scroll` event listeners and no `will-change` -- the browser promotes what it animates.
-- **At most one thing moving on its own** per screen (a marquee), and it stops on hover.
+- **At most one thing moving on its own** per page -- a marquee, or a few lines travelling across a hero -- counting every loop: a drifting background, a pulse and a travelling line are three. A marquee stops on hover.
 
 ## The stylesheet part
 
@@ -47,6 +47,20 @@ Scroll reveals and page transitions need a few lines in src/app.css. Add them on
     }
 }
 ```
+
+## Blur, glass and loops
+
+What looks like one cheap `transform` turns into a full repaint every frame when it meets blur or an SVG. A page built this way stutters on every laptop, however small each piece looks.
+
+- **Never move or scale anything blurred.** A `blur-*` element that animates is blurred again every frame; a large one (a glow behind the page) costs more than the rest of the page together. A still blurred glow is fine. For a glow that moves, or a glow on a page that already has motion, draw it as a gradient instead: it looks the same and costs nothing.
+
+  ```html
+  <div class="absolute -top-40 -left-32 size-160 rounded-full bg-radial from-primary from-15% to-transparent to-70% opacity-40" aria-hidden="true"></div>
+  ```
+
+- **Nothing moves behind glass.** A panel with `backdrop-blur-*` blurs what is behind it again every time that changes. Under the glass preset, or anywhere with frosted cards, the background behind the page stays still, and an element that sits over a moving effect gets a solid surface (`bg-surface/90`, no `backdrop-blur`) instead of glass. Scrolling past glass is fine; an animation behind it is not.
+- **Animate HTML elements, not shapes inside an SVG.** The browser cannot hand the animation of a `circle` or `path` to the graphics card, so the whole picture is drawn again every frame. Animate the `svg` element itself, or lay the moving part over it as an HTML element. A line that draws itself once (Motion, below) is fine; one that loops is not.
+- **Infinite loops are for one effect**, see the rule above. Fold a second idea into the still design (a static ring instead of a pulse, a glow instead of a drift).
 
 ## Recipes
 
@@ -160,5 +174,6 @@ Load it only on the pages that use it, after Alpine in that page's `<head>`, and
 - No animation on the first screen's headline, lead or main picture.
 - No content hidden until a script or a scroll shows it.
 - No background video, animated GIF or autoplaying slider for decoration.
+- No animated blurred glow, nothing moving behind a `backdrop-blur` panel, and no looping animation on shapes inside an SVG.
 - No parallax, scroll-jacking or smooth-scroll script. `scroll-smooth` on `<html>` (behind `motion-safe:`) is the most a site needs.
 - Nothing that flashes more than three times a second.
